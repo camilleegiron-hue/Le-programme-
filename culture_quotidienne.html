@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Culture Quotidienne des Enfants</title>
+<style>
+  :root {
+    --bg: #fff8e7;
+    --card: #ffffff;
+    --text: #3b2f2f;
+    --muted: #8a7a6a;
+    --accent: #e8734a;
+    --accent2: #f5b942;
+    --green: #5aa469;
+    --blue: #4a90d9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  h1 { font-size: 1.7rem; }
+  .subtitle { color: var(--muted); margin: 4px 0 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; max-width: 900px; }
+  .chip {
+    padding: 6px 14px; border-radius: 20px; border: 2px solid var(--accent);
+    background: #fff; color: var(--accent); font-weight: 600; cursor: pointer; font-size: .85rem;
+  }
+  .chip.active, .chip:hover { background: var(--accent); color: #fff; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 28px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.08); max-width: 900px; margin-bottom: 20px;
+  }
+  .badge {
+    display: inline-block; padding: 4px 14px; border-radius: 20px;
+    background: var(--accent2); color: #5b3d00; font-weight: 700; font-size: .85rem; margin-bottom: 10px;
+  }
+  .date { color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
+  h2 { font-size: 1.4rem; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    padding: 8px 18px; border-radius: 10px; border: 2px solid var(--blue);
+    background: #fff; color: var(--blue); font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--blue); color: #fff; }
+  .story { font-size: 1.05rem; line-height: 1.7; white-space: pre-line; }
+  .box {
+    margin-top: 18px; padding: 14px 18px; border-radius: 12px; font-size: .98rem; line-height: 1.5;
+  }
+  .box.question { background: #e8f1fb; border-left: 5px solid var(--blue); }
+  .box.activity { background: #eaf6ec; border-left: 5px solid var(--green); }
+  .box b { display: block; margin-bottom: 4px; }
+  .nav { display: flex; gap: 10px; flex-wrap: wrap; max-width: 900px; margin-bottom: 20px; }
+  .nav button {
+    padding: 10px 18px; border: none; border-radius: 10px; cursor: pointer;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: .95rem;
+  }
+  .nav button.secondary { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
+  .nav button:hover { filter: brightness(1.05); }
+  .fav { float: right; background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  th { color: var(--muted); }
+  .subject-tag { font-weight: 600; color: var(--accent); }
+</style>
+</head>
+<body>
+<h1>🌟 Culture Quotidienne</h1>
+<p class="subtitle">Un moment de culture par jour pour tes enfants de 3 et 6 ans — philosophie, mythologie, art, politique, histoire, géographie.</p>
+
+<div class="chips" id="chips"></div>
+
+<div class="nav">
+  <button class="secondary" onclick="goDay(-1)">◀ Jour précédent</button>
+  <button onclick="goDay(0)">Aujourd'hui</button>
+  <button class="secondary" onclick="goDay(1)">Jour suivant ▶</button>
+  <button class="secondary" onclick="randomPick()">🎲 Surprends-nous</button>
+</div>
+
+<div class="card" id="main-card"></div>
+
+<div class="card">
+  <h2>⭐ Favoris</h2>
+  <table>
+    <thead><tr><th>Date</th><th>Sujet</th><th>Titre</th><th></th></tr></thead>
+    <tbody id="fav-body"></tbody>
+  </table>
+</div>
+
+<script>
+const SUBJECTS = ["Philosophie", "Mythologie", "Art", "Politique", "Histoire", "Géographie"];
+
+const CONTENT = {
+"Philosophie": [
+  { titre: "La question qui change tout",
+    a6: "Il y a très longtemps, un philosophe grec nommé Socrate passait ses journées à poser des questions : « Pourquoi ? », « Qu'est-ce que la justice ? », « Comment être heureux ? ».\nLes gens riaient de lui, mais ses questions apprenaient aux gens à réfléchir par eux-mêmes.\nToi aussi, chaque « pourquoi ? » que tu poses est un super-pouvoir : il fait travailler ton cerveau.",
+    a3: "Tu connais les questions ? « Pourquoi le ciel est bleu ? » « Pourquoi j'aime les câlins ? »\nPoser des questions, c'est comme être un détective : on cherche à comprendre le monde. Et chaque question rend ton cerveau plus fort !",
+    question: "Quelle est LA question que tu aimerais poser aujourd'hui ?",
+    activite: "Chacun écrit (ou dessine) une question sur un papier. On tire les papiers au sort et on essaie d'y répondre ensemble." },
+  { titre: "Le courage, c'est quoi ?",
+    a6: "On croit souvent que le courage, c'est ne pas avoir peur. Mais les philosophes disent plutôt que c'est d'avoir peur ET d'y aller quand même.\nUn jour, une petite fille nommée Ruby avait peur de parler devant sa classe. Elle tremblait, mais elle a raconté son histoire quand même. Personne n'a ri : tout le monde a applaudi.\nLe courage, c'est un muscle : plus on s'en sert, plus il devient fort.",
+    a3: "Le courage, c'est quand on a un peu peur mais qu'on essaie quand même.\nComme quand on éteint la lumière et qu'on dort dans le noir : on a peur, mais on est brave !",
+    question: "Raconte une fois où tu as été courageux, même juste un petit peu.",
+    activite: "Chacun mime une situation qui fait un peu peur, et on applaudit très fort après chaque mime." },
+  { titre: "La gentillesse, un choix de chaque jour",
+    a6: "Le philosophe Confucius disait : « Ne fais pas à autrui ce que tu ne voudrais pas qu'on te fasse. »\nUn jour, un garçon a partagé son goûter avec un nouveau camarade qui était triste d'être seul. Le garçon n'y gagnait rien... sauf un ami.\nÊtre gentil, ce n'est pas être faible : c'est choisir, chaque jour, de rendre le monde un peu plus doux.",
+    a3: "Être gentil, c'est faire plaisir aux autres : partager un jouet, faire un câlin, dire merci.\nUn sourire, c'est comme une pièce de soleil qu'on offre.",
+    question: "Quel geste gentil as-tu reçu ou offert cette semaine ?",
+    activite: "On fabrique une « chaîne de gentillesse » en papier : chaque maillon = un geste gentil, jusqu'à faire le tour de la table." },
+  { titre: "Avoir peur, et apprivoiser ses monstres",
+    a6: "Les philosophes de l'Antiquité expliquaient que la peur, c'est notre cerveau qui essaie de nous protéger en criant « attention ! » même quand il n'y a pas de vrai danger.\nLa nuit, ton cerveau imagine des monstres sous le lit. Mais si tu allumes la lampe, le monstre disparaît : la peur aime l'obscurité, la vérité la fait fuir.\nAvoir peur, c'est normal. Ce qui compte, c'est de vérifier si le danger est réel.",
+    a3: "La nuit, parfois on croit voir des monstres. Mais quand papa ou maman allume la lumière, il n'y a plus rien !\nLa peur aime le noir. La lumière, elle, chasse la peur.",
+    question: "De quoi as-tu peur parfois ? Et qu'est-ce qui te rassure ?",
+    activite: "On dessine son « monstre de la peur » puis on le transforme en personnage drôle (moustache, chapeau) pour rire de lui." },
+  { titre: "Le bonheur, c'est quoi ?",
+    a6: "Un philosophe grec, Épicure, disait que le bonheur, ce n'est pas avoir toujours plus de jouets ou de gâteaux. C'est d'avoir assez, d'avoir des amis, et de profiter des petites choses : un rayon de soleil, un fou rire.\nDes études modernes confirment : ce qui rend heureux, c'est surtout les moments passés avec ceux qu'on aime.\nLe bonheur n'est pas une grosse maison : c'est souvent une petite chose, chaque jour.",
+    a3: "Le bonheur, c'est quand on rigole, quand on mange un bonbon, quand on fait un câlin.\nCe n'est pas d'avoir plein de jouets : c'est d'avoir des gens qu'on aime à côté de soi.",
+    question: "Qu'est-ce qui te rend heureux aujourd'hui ? (Une petite chose suffit !)",
+    activite: "Chacun raconte le meilleur moment de sa journée, même minuscule. On les écrit sur un « bocal à bonheur »." }
+],
+"Mythologie": [
+  { titre: "Pourquoi le tonnerre gronde dans le ciel",
+    a6: "Les Vikings pensaient que le dieu Thor lançait son marteau dans les nuages : chaque coup faisait le tonnerre, et chaque étincelle faisait les éclairs.\nLes Grecs, eux, disaient que Zeus lançait des foudres quand il était en colère.\nAujourd'hui on sait que ce sont des charges électriques dans les nuages — mais avoue que l'histoire de Thor est plus amusante !",
+    a3: "Quand il y a de l'orage, on entend le ciel gronder. Autrefois, on croyait qu'un géant tapait très fort avec son marteau dans les nuages !\nAujourd'hui on sait que c'est l'électricité, mais on peut toujours imaginer le géant.",
+    question: "Si tu pouvais contrôler la météo comme un dieu, que ferais-tu ?",
+    activite: "On fait « gronder le tonnerre » avec un tambour ou une casserole, de plus en plus fort puis de moins en moins fort." },
+  { titre: "Hercule et le lion invincible",
+    a6: "Hercule était un héros grec doté d'une force extraordinaire. Son premier travail : attraper le lion de Némée, dont la peau était si dure qu'aucune arme ne pouvait la transpercer.\nHercule a réfléchi : au lieu de forcer, il a utilisé sa tête. Il a étouffé le lion avec ses bras nus et a pris sa peau pour se faire une armure.\nMorale : la force sans réflexion, ça ne suffit pas. Le courage + l'astuce, ça bat tout.",
+    a3: "Hercule était un garçon très très fort. Un jour, un lion très méchant bloquait le chemin. Hercule a réfléchi avec sa tête et il a gagné grâce à ses gros bras.\nÊtre fort, c'est bien. Être fort ET malin, c'est encore mieux !",
+    question: "Raconte une fois où réfléchir t'a aidé à résoudre un problème.",
+    activite: "On essaie d'ouvrir une boîte « coincée » d'abord en forçant, puis en cherchant une astuce (un outil, une autre ouverture)." },
+  { titre: "Ulysse et la ruse du cheval de Troie",
+    a6: "Pendant dix ans, les Grecs assiègent la ville de Troie sans réussir à entrer : ses murailles sont trop solides.\nUlysse a alors une idée géniale : construire un immense cheval de bois, y cacher des soldats, et faire semblant de partir. Les Troyens tirent le cheval dans leur ville... et la nuit, les soldats en sortent !\nParfois, gagner ne demande pas des soldats, mais une bonne idée.",
+    a3: "Ulysse voulait entrer dans une ville très bien protégée. Il a eu une idée maligne : se cacher dans un grand cheval en bois ! La nuit, tout le monde est sorti et la ville était prise.\nParfois, c'est la ruse qui gagne, pas la force.",
+    question: "Si tu devais résoudre un gros problème avec une idée maligne, laquelle ?",
+    activite: "On construit ensemble un « cheval de Troie » miniature (boîte + cheval en papier) et on raconte l'histoire en le faisant avancer." },
+  { titre: "Orphée et la musique qui touche les pierres",
+    a6: "Orphée jouait de la lyre si bien que les animaux s'arrêtaient, les arbres se penchaient et même les pierres pleuraient en l'écoutant.\nQuand sa bien-aimée Eurydice mourut, Orphée descendit aux Enfers et charma le dieu des morts avec sa musique : il put la ramener... à une condition : ne pas se retourner avant d'être sorti.\nAu dernier moment, le doute le prit, il se retourna, et il la perdit. Morale : la musique peut tout, sauf vaincre le doute.",
+    a3: "Orphée jouait de la musique tellement belle que même les pierres et les animaux l'écoutaient.\nIl aimait tellement sa femme qu'il est allé la chercher très loin, très profond. Mais il ne fallait pas se retourner... et il s'est retourné. Alors il l'a perdue. La musique est très forte, mais il faut aussi faire attention !",
+    question: "Quelle musique te donne envie de danser ou de rêver ?",
+    activite: "Chacun joue d'un « instrument » (cuillère sur un verre, boîte à rythme) et on fait un concert où les autres « pierres » (parents) doivent écouter sans bouger." },
+  { titre: "Perséphone et le secret des saisons",
+    a6: "Perséphone, fille de la déesse des récoltes, fut enlevée par Hadès, dieu des Enfers. Sa mère, Déméter, tellement triste, arrêta de faire pousser les plantes : l'hiver arriva sur Terre.\nUn accord fut trouvé : Perséphone passerait six mois avec sa mère (printemps et été) et six mois aux Enfers (automne et hiver).\nVoilà pourquoi les saisons changent ! Les Grecs inventaient des histoires pour expliquer le monde.",
+    a3: "Il était une fois une fille, Perséphone, qui adorait sa maman. Un jour elle est partie très loin, et sa maman était tellement triste que les fleurs ne poussaient plus !\nAlors on a décidé qu'elle reviendrait la moitié de l'année : comme ça, il y a des fleurs (le printemps) et des feuilles mortes (l'automne).",
+    question: "Quelle est ta saison préférée, et pourquoi ?",
+    activite: "On dessine les 4 saisons sur une grande feuille ronde (comme une roue de l'année) avec un symbole pour chacune." }
+],
+"Art": [
+  { titre: "Arcimboldo et les visages en fruits",
+    a6: "Au XVIe siècle, le peintre Giuseppe Arcimboldo peignait des portraits... composés uniquement de fruits, de légumes et de fleurs !\nSon tableau du printemps est un visage fait de roses et de tulipes. Vu de près : des fruits. Vu de loin : un visage humain.\nL'art, c'est souvent ça : regarder les choses autrement pour voir apparaître quelque chose de nouveau.",
+    a3: "Un peintre faisait des visages avec des pommes, des carottes et des fleurs !\nDe près, on voit des fruits. De loin, on voit une tête. C'est magique : les mêmes choses peuvent faire des images différentes !",
+    question: "Si tu pouvais faire un autoportrait avec des objets du quotidien, lesquels choisirais-tu ?",
+    activite: "On construit un visage avec des fruits/légumes sur une assiette (ou on le dessine), puis on le photographie de loin." },
+  { titre: "Beethoven, le compositeur devenu sourd",
+    a6: "Ludwig van Beethoven était l'un des plus grands musiciens de l'histoire. Vers 40 ans, il devint complètement sourd — et pourtant, il continua à composer ses plus grandes œuvres, comme la 9e symphonie avec son « Ode à la joie » !\nComment ? En imaginant la musique dans sa tête, si fort qu'il l'entendait encore. Il nous apprend qu'un handicap n'empêche pas de créer, quand on a de la volonté.",
+    a3: "Beethoven était un monsieur qui faisait de la musique magnifique. Un jour, il n'entendait plus rien. Pourtant, il a continué à inventer de la musique dans sa tête, et tout le monde a adoré.\nMême quand quelque chose est difficile, on peut quand même créer de belles choses.",
+    question: "Si tu ne pouvais plus entendre, qu'est-ce que tu inventerais quand même ?",
+    activite: "On fredonne tous « Ode à la joie » en tapant le rythme sur la table, les yeux fermés, comme Beethoven dans sa tête." },
+  { titre: "Van Gogh et la nuit pleine d'étoiles",
+    a6: "Vincent van Gogh a peint « La Nuit étoilée » en 1889, depuis sa chambre d'hôpital psychiatrique. Les étoiles y tourbillonnent comme des soleils vivants, le ciel ondule comme de l'eau.\nVan Gogh disait que regarder les étoiles lui donnait du courage. Aujourd'hui, ce tableau est parmi les plus célèbres du monde : une preuve que l'art peut transformer la tristesse en beauté.",
+    a3: "Van Gogh a peint un ciel avec des étoiles qui tourbillonnent comme des tourbillons de bonbons.\nIl était un peu triste, mais en peignant, il a fait quelque chose de très beau que tout le monde admire encore aujourd'hui.",
+    question: "Qu'est-ce que tu dessinerais pour rendre le monde plus beau ?",
+    activite: "Chacun peint/dessine sa « nuit étoilée » avec des couleurs vives, en faisant des tourbillons dans le ciel." },
+  { titre: "La danse : parler avec son corps",
+    a6: "La danse existe dans toutes les cultures du monde : des rituels africains aux ballets classiques, en passant par le hip-hop. Ce qui est fascinant : deux danseurs ne racontent pas la même histoire avec les mêmes mouvements.\nLe corps est un instrument : quand les mots manquent, les gestes parlent. Les chorégraphes inventent des « phrases » avec le corps, comme des poètes avec des mots.",
+    a3: "Danser, c'est parler avec son corps ! On peut raconter la joie, la colère, le sommeil... juste en bougeant.\nMême les bébés « dansent » quand ils sont contents !",
+    question: "Si tu devais raconter ton histoire préférée uniquement avec des mouvements, lesquels ferais-tu ?",
+    activite: "Chacun choisit une émotion et la danse 30 secondes. Les autres devinent laquelle c'était." },
+  { titre: "Le théâtre d'ombres, magie avec les mains",
+    a6: "Il y a plus de 2000 ans, en Chine, on jouait déjà des histoires derrière un drap blanc éclairé : les ombres des marionnettes racontaient des aventures.\nAujourd'hui encore, le théâtre d'ombres existe en Indonésie (le wayang). Le secret : une lampe, une toile, et l'ombre de tes mains ou de figurines — et soudain, un loup, un oiseau ou un dragon prennent vie !",
+    a3: "Avec une lampe et un drap blanc, l'ombre de tes mains devient un oiseau, un loup, un dragon !\nC'est de la magie : la lumière transforme tes mains en animaux.",
+    question: "Quel animal aimerais-tu faire apparaître avec l'ombre de tes mains ?",
+    activite: "Lumière éteinte, lampe derrière les mains : chacun fait son animal d'ombre, on raconte une mini-histoire ensemble." }
+],
+"Politique": [
+  { titre: "Voter, c'est donner son avis",
+    a6: "Dans une démocratie, les décisions importantes ne sont pas prises par une seule personne : les citoyens votent pour choisir leurs représentants.\nMême les enfants votent à l'école, par exemple pour choisir le jeu de la récréation ! Voter, c'est dire : « Voici ce que je pense, et je participe. »\nLa règle d'or du vote : une personne = une voix. Personne n'est plus important qu'un autre.",
+    a3: "À l'école, parfois on lève la main pour voter : « Qui veut jouer à la marelle ? »\nTout le monde donne son avis, et on choisit ce que la plupart veut. C'est juste, parce que chaque voix compte pareil.",
+    question: "Si vous deviez voter en famille pour choisir le menu de dimanche, quel serait ton choix ?",
+    activite: "On organise un vrai vote familial (à main levée) sur une décision du goûter, et on compte les voix à voix haute." },
+  { titre: "Les règles, pour vivre ensemble",
+    a6: "Imagine un terrain de foot sans règles : on pourrait marquer dans ses propres buts, pousser les autres... personne n'aurait envie de jouer !\nLes règles ne sont pas là pour embêter : elles permettent à tout le monde de jouer, de travailler et de vivre ensemble sereinement. Et dans une démocratie, les règles se discutent et se votent — elles appartiennent à tout le monde.",
+    a3: "Imagine un jeu sans règles : n'importe qui peut tricher, et ça devient la pagaille !\nLes règles, c'est comme les « gardes-fous » d'un toboggan : ils permettent de jouer en sécurité et que tout le monde s'amuse.",
+    question: "Quelle règle de la maison ou de l'école trouves-tu la plus utile ? Pourquoi ?",
+    activite: "On invente UNE règle pour le jeu de ce soir (ex : « on écoute celui qui parle »), et on la teste." },
+  { titre: "Partager équitablement",
+    a6: "Deux enfants, un gâteau. Faut-il couper en deux parts égales ? Et si l'un a plus faim ? Les philosophes et les dirigeants discutent de « justice » depuis toujours : donner à chacun la même chose (égalité) ou selon ses besoins (équité) ?\nDans un pays, l'État prélève des impôts pour construire des écoles et des hôpitaux pour tout le monde : c'est le partage à grande échelle.",
+    a3: "Si on coupe un gâteau en deux, les deux parts doivent être pareilles, sinon ce n'est pas juste !\nParfois, celui qui a plus faim a le droit à un peu plus : c'est aussi une façon d'être juste.",
+    question: "Raconte une fois où tu as partagé quelque chose. Était-ce facile ?",
+    activite: "On coupe un vrai gâteau (ou une feuille en papier) en parts : d'abord « égales », puis « selon les besoins » (le plus grand prend un peu plus). On discute de ce qui semble le plus juste." },
+  { titre: "Dire ce qu'on pense, même au pouvoir",
+    a6: "La liberté d'expression, c'est le droit de dire ce qu'on pense, de critiquer les décisions, de proposer des idées — même quand on n'est pas d'accord avec ceux qui dirigent.\nDans les démocraties, des journalistes et des citoyens surveillent le pouvoir : c'est comme des « chiens de garde » qui vérifient que les règles du jeu sont respectées. Sans cette liberté, une seule personne déciderait de tout, et personne n'oserait le contredire.",
+    a3: "Dire ce qu'on pense, c'est important : si quelqu'un fait une règle injuste, on a le droit de dire « je ne suis pas d'accord ».\nC'est comme quand tu dis à un copain : « Ce n'est pas juste ! » — et que les grands t'écoutent.",
+    question: "Y a-t-il une règle (à l'école, à la maison) avec laquelle tu n'es pas d'accord ?",
+    activite: "Chacun exprime poliment une idée différente de celle des parents sur un sujet du dîner, et on écoute vraiment." },
+  { titre: "Être citoyen du monde",
+    a6: "Être citoyen, ce n'est pas seulement voter dans son pays : c'est aussi penser à la planète entière. Le climat, les océans, la paix entre les pays ne connaissent pas de frontières.\nDes enfants du monde entier participent à des marches pour le climat ou écrivent à des dirigeants : la politique, ça commence aussi par de petits gestes, même à 6 ans.",
+    a3: "Être citoyen du monde, c'est s'occuper de la planète comme de sa maison : jeter ses papiers à la poubelle, économiser l'eau, être gentil avec les animaux.\nMême les petits peuvent aider la Terre !",
+    question: "Quel petit geste pourrais-tu faire cette semaine pour prendre soin de la planète ?",
+    activite: "Chacun choisit un « engagement de citoyen » (éteindre la lumière, trier un déchet) et on coche ensemble à la fin de la semaine." }
+],
+"Histoire": [
+  { titre: "Les pyramides, géantes de pierre",
+    a6: "Il y a plus de 4500 ans, les Égyptiens ont construit des pyramides gigantesques, aussi hautes que des immeubles de 40 étages, pour enterrer leurs pharaons.\nDes milliers d'ouvriers ont travaillé pendant des années. On se demande encore aujourd'hui comment ils ont déplacé des blocs de plusieurs tonnes sans grues !\nLes pyramides de Gizeh sont la seule des sept merveilles du monde antique encore debout.",
+    a3: "Il y a très très longtemps, des gens ont empilé d'énormes pierres pour faire des maisons géantes en forme de triangle : les pyramides !\nIls les ont construites pour leurs rois. Aujourd'hui encore, elles sont debout — elles sont très très solides !",
+    question: "Si tu devais construire quelque chose qui dure 4000 ans, que construirais-tu ?",
+    activite: "On construit une mini-pyramide avec des sucres ou des blocs, et on compte combien il en faut pour faire 3 niveaux." },
+  { titre: "Les Vikings et leurs drakkars",
+    a6: "Il y a 1000 ans, des marins venus du Nord, les Vikings, traversaient les mers dans de longs bateaux sculptés d'une tête de dragon : les drakkars.\nIls étaient explorateurs, commerçants, et parfois redoutés. Ils ont découvert l'Islande, le Groenland, et même l'Amérique... 500 ans avant Christophe Colomb !\nLes sagas vikings racontaient leurs aventures, un peu comme des séries avant l'heure.",
+    a3: "Il y a longtemps, des marins avec des casques à cornes (enfin, presque !) partaient sur de grands bateaux avec une tête de dragon à la proue.\nIls ont découvert des terres très lointaines, là où personne n'était allé avant !",
+    question: "Si tu partais en expédition comme les Vikings, que chercherais-tu à découvrir ?",
+    activite: "On fabrique un drakkar miniature (bateau en papier ou en carton) avec une tête de dragon, et on le fait naviguer dans la baignoire." },
+  { titre: "Le 14 juillet et la Révolution française",
+    a6: "En 1789, le peuple français, las de payer des impôts trop lourds pendant que le roi vivait dans un immense palais, s'est révolté. Le 14 juillet, la foule a pris la Bastille, une vieille prison de Paris.\nDepuis, le 14 juillet est la fête nationale : on célèbre la liberté, l'égalité et la fraternité — les trois grandes idées nées cette année-là, qui ont inspiré le monde entier.",
+    a3: "Il y a très longtemps en France, le roi prenait beaucoup d'argent aux gens qui n'en avaient pas beaucoup. Alors les gens se sont dit : « Ce n'est pas juste ! » et le 14 juillet, ils ont fêté la liberté.\nMaintenant, chaque année, on fait la fête avec des feux d'artifice le 14 juillet !",
+    question: "Qu'est-ce que la liberté signifie pour toi ?",
+    activite: "On fabrique chacun un petit drapeau tricolore et on chante (ou on fredonne) la Marseillaise en tapant des mains." },
+  { titre: "Rosa Parks, un « non » qui a tout changé",
+    a6: "En 1955, à Montgomery aux États-Unis, Rosa Parks, une couturière noire, était assise dans un bus. Le chauffeur lui ordonna de céder sa place à un homme blanc : à l'époque, c'était la loi. Elle répondit simplement : « Non. »\nEmprisonnée, elle déclencha un mouvement de protestation mené par un jeune pasteur, Martin Luther King. Un an plus tard, la loi ségrégationniste était abolie dans les bus. Un seul « non » courageux peut changer l'Histoire.",
+    a3: "Il y a longtemps, dans un bus, une dame a dit « non » parce qu'on lui demandait quelque chose d'injuste. Elle a été très courageuse.\nGrâce à elle, ensuite, tout le monde pouvait s'asseoir où il voulait dans le bus. Dire « non » à l'injustice, ça peut tout changer !",
+    question: "As-tu déjà dit « non » à quelque chose d'injuste ?",
+    activite: "On joue une mini-scène : un adulte fait semblant d'interdire quelque chose d'injuste, l'enfant répond « non » poliment mais fermement. On applaudit." },
+  { titre: "L'invention de l'écriture",
+    a6: "Il y a environ 5000 ans, en Mésopotamie (l'actuel Irak), des scribes ont inventé l'écriture cunéiforme : avec un roseau, ils imprimaient des petits coins dans de l'argile.\nGrâce à l'écriture, on a pu noter les lois, raconter des histoires, compter les récoltes... et transmettre le savoir de génération en génération. Sans écriture, pas d'Histoire écrite !",
+    a3: "Il y a très très longtemps, les gens ne savaient pas écrire. Ils ont inventé des petits signes sur de l'argile pour se souvenir des choses : combien de moutons, quelles histoires.\nGrâce à ça, on peut encore aujourd'hui lire ce qu'ils ont écrit !",
+    question: "Si tu écrivais un message pour les enfants dans 5000 ans, que dirais-tu ?",
+    activite: "Chacun invente 3 « signes » personnels pour dire « bonjour », « jouer », « câlin », et on écrit un mini-message avec." }
+],
+"Géographie": [
+  { titre: "Pourquoi il fait nuit ailleurs quand il fait jour chez nous",
+    a6: "Le Soleil ne se couche pas vraiment : c'est la Terre qui tourne sur elle-même, comme une toupie, en 24 heures !\nQuand ta partie de la Terre est tournée vers le Soleil, il fait jour chez toi. De l'autre côté de la planète, c'est la nuit. C'est pourquoi quand tu appelles quelqu'un en Australie, il dort !\nLa Terre tourne aussi autour du Soleil en un an : c'est l'année.",
+    a3: "Le Soleil ne se couche pas vraiment ! C'est notre grosse planète Terre qui tourne comme une toupie. Quand on est face au Soleil : jour. De l'autre côté : nuit.\nC'est pour ça que le Soleil « se lève » le matin et « se couche » le soir !",
+    question: "Si tu pouvais être à l'autre bout du monde maintenant, dans quel pays aimerais-tu être ?",
+    activite: "On prend une lampe (le Soleil) et une balle (la Terre) : on fait tourner la balle devant la lampe pour voir le jour et la nuit apparaître." },
+  { titre: "Les océans, poumons de la planète",
+    a6: "Les océans couvrent 70 % de la Terre. Ils produisent plus de la moitié de l'oxygène que nous respirons grâce au plancton, ces minuscules organismes marins !\nMais les océans sont menacés par le plastique : chaque année, des millions de tonnes de déchets y finissent, et des animaux les confondent avec de la nourriture. Protéger l'océan, c'est protéger notre avenir.",
+    a3: "La mer est immense : elle recouvre presque toute la planète ! Et elle nous donne de l'air à respirer, comme une grande usine à oxygène.\nMais les déchets en plastique font du mal aux poissons et aux tortues. Alors on ne jette rien dans la mer !",
+    question: "As-tu déjà ramassé un déchet sur la plage ou dans la rue ?",
+    activite: "On fait une « pêche aux déchets » : avec des pinces, on ramasse 5 déchets autour de la maison ou du parc (avec un adulte)." },
+  { titre: "Vivre dans le désert, vivre au pôle Nord",
+    a6: "Au Sahara, il peut faire 50 °C le jour et près de 0 °C la nuit : les habitants dorment sur les toits, portent des vêtements amples, et conservent l'eau comme un trésor.\nAu pôle Nord, pas de soleil pendant des mois en hiver : les Inuits construisent des igloos qui gardent la chaleur, et comptent les jours jusqu'au retour du Soleil.\nLes humains s'adaptent à presque tous les climats : c'est notre super-pouvoir.",
+    a3: "Dans le désert, il fait très très chaud le jour et très froid la nuit. Les gens dorment dehors sur les toits !\nAu pôle Nord, il fait très froid et il fait nuit longtemps. Les gens vivent dans des maisons de glace appelées igloos, bien chaudes à l'intérieur !",
+    question: "Préférais-tu vivre près d'un volcan, d'un désert ou d'une forêt ? Pourquoi ?",
+    activite: "On dessine la maison idéale pour un climat extrême (désert ou banquise) et on explique comment elle protège du chaud ou du froid." },
+  { titre: "Les explorateurs et les cartes au trésor",
+    a6: "Pendant des siècles, des explorateurs comme Marco Polo ou plus tard Magellan ont parcouru le monde pour dessiner des cartes de plus en plus précises.\nAvant le GPS, les marins se repéraient avec les étoiles, le Soleil et une boussole. Une petite erreur de cap, et le bateau pouvait arriver... à des milliers de kilomètres de la destination prévue !",
+    a3: "Avant les GPS, les marins regardaient les étoiles pour trouver leur chemin sur la mer, un peu comme on regarde les panneaux sur la route.\nParfois ils se trompaient et découvraient des terres inconnues : c'est comme ça qu'on a découvert plein de pays !",
+    question: "Si tu cachais un trésor, où le cacherais-tu et quelles indications donnerais-tu sur la carte ?",
+    activite: "On dessine une carte au trésor de la maison ou du jardin, avec des indices, et un autre la cherche." },
+  { titre: "Pourquoi la tour Eiffel existe",
+    a6: "En 1889, pour les 100 ans de la Révolution française, l'ingénieur Gustave Eiffel a construit une tour de 330 mètres de haut en fer — la plus haute du monde à l'époque !\nBeaucoup de Parisiens trouvaient ça moche. Aujourd'hui, la tour Eiffel est le monument le plus visité au monde.\nElle nous apprend que les grandes idées sont souvent critiquées au début... et admirées ensuite.",
+    a3: "Il y a très longtemps, un monsieur a construit une immense tour en fer à Paris pour une grande fête. Au début, les gens trouvaient ça moche, mais maintenant tout le monde adore et vient la voir du monde entier !",
+    question: "Qu'est-ce que tu aimerais construire de grand un jour ?",
+    activite: "On construit la plus haute tour possible avec des Kapla ou des briques, et on mesure : combien de niveaux avant qu'elle tombe ?" }
+]
+};
+
+const STORE_KEY = "culture_quotidienne_v1";
+let offset = 0;
+let currentSubject = null;
+let currentEntry = null;
+
+function loadStore() {
+  const raw = localStorage.getItem(STORE_KEY);
+  return raw ? JSON.parse(raw) : { favs: [] };
+}
+function saveStore(s) { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+
+function dateStr(d) {
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function currentDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+function dayIndex(d) {
+  return Math.floor(d.getTime() / 86400000);
+}
+function pickForDate(d) {
+  const idx = dayIndex(d);
+  const subj = SUBJECTS[idx % SUBJECTS.length];
+  const entries = CONTENT[subj];
+  const entry = entries[Math.floor(idx / SUBJECTS.length) % entries.length];
+  return { subj, entry };
+}
+function randomPick() {
+  const subj = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
+  const entries = CONTENT[subj];
+  currentSubject = subj;
+  currentEntry = entries[Math.floor(Math.random() * entries.length)];
+  offset = null;
+  render();
+}
+function goDay(delta) {
+  if (offset === null) offset = 0;
+  offset = delta === 0 ? 0 : offset + delta;
+  currentSubject = null;
+  render();
+}
+function toggleFav() {
+  const s = loadStore();
+  const key = currentSubject + "|" + currentEntry.titre;
+  const i = s.favs.findIndex(f => f.key === key);
+  if (i >= 0) s.favs.splice(i, 1); else s.favs.push({ key, subj: currentSubject, titre: currentEntry.titre, date: dateStr(currentDate()) });
+  saveStore(s);
+  render();
+}
+function isFav() {
+  const s = loadStore();
+  return s.favs.some(f => currentSubject && f.key === currentSubject + "|" + currentEntry.titre);
+}
+
+let ageTab = "a6";
+
+function render() {
+  const d = currentDate();
+  if (!currentSubject) {
+    const p = pickForDate(d);
+    currentSubject = p.subj;
+    currentEntry = p.entry;
+  }
+  const subj = currentSubject, entry = currentEntry;
+
+  document.getElementById("chips").innerHTML =
+    '<button class="chip' + (offset === null ? "" : " active") + '" onclick="resetToToday()">📅 Fil du temps</button>' +
+    SUBJECTS.map(s => '<button class="chip' + (s === subj && offset === null ? " active" : "") + '" onclick="pickSubject(\'' + s + '\')">' + s + '</button>').join("");
+
+  const text = ageTab === "a6" ? entry.a6 : entry.a3;
+  document.getElementById("main-card").innerHTML =
+    '<div class="date">' + (offset === null ? "🎲 Moment surprise" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + '</div>' +
+    '<span class="badge">' + subj + '</span>' +
+    '<button class="fav" onclick="toggleFav()" title="Ajouter aux favoris">' + (isFav() ? "⭐" : "☆") + '</button>' +
+    '<h2>' + entry.titre + '</h2>' +
+    '<div class="tabs">' +
+      '<button class="tab' + (ageTab === "a6" ? " active" : "") + '" onclick="setAge(\'a6\')">🧒 6 ans</button>' +
+      '<button class="tab' + (ageTab === "a3" ? " active" : "") + '" onclick="setAge(\'a3\')">👶 3 ans</button>' +
+    '</div>' +
+    '<p class="story">' + text + '</p>' +
+    '<div class="box question"><b>💬 Question du jour</b>' + entry.question + '</div>' +
+    '<div class="box activity"><b>🎨 Petite activité</b>' + entry.activite + '</div>';
+
+  const s = loadStore();
+  document.getElementById("fav-body").innerHTML = s.favs.length === 0
+    ? '<tr><td colspan="4" style="color:var(--muted)">Aucun favori pour le moment — clique sur ☆ pour en ajouter.</td></tr>'
+    : s.favs.slice().reverse().map(f =>
+        '<tr><td>' + f.date + '</td><td class="subject-tag">' + f.subj + '</td><td>' + f.titre + '</td><td>⭐</td></tr>').join("");
+}
+function setAge(a) { ageTab = a; render(); }
+function pickSubject(s) {
+  const entries = CONTENT[s];
+  currentSubject = s;
+  currentEntry = entries[Math.floor(Math.random() * entries.length)];
+  offset = null;
+  render();
+}
+function resetToToday() { offset = 0; currentSubject = null; render(); }
+
+render();
+</script>
+</body>
+</html>
