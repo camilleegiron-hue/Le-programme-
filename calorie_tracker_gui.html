@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi Calories</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --good: #4ade80;
+    --bad: #f87171;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  h2 { font-size: 1.1rem; margin-bottom: 12px; color: var(--accent); }
+  .subtitle { color: var(--muted); margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; max-width: 1200px; }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  }
+  .card.wide { grid-column: 1 / -1; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+  input, select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: var(--card2);
+    color: var(--text);
+    font-size: .95rem;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  button {
+    margin-top: 14px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #082f49;
+    font-weight: 600;
+    font-size: .95rem;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.1); }
+  button.danger { background: var(--bad); color: #450a0a; width: auto; padding: 4px 10px; margin: 0; font-size: .8rem; }
+  .stat { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; font-size: .95rem; }
+  .stat:last-child { border-bottom: none; }
+  .stat .val { font-weight: 600; }
+  .bar { height: 14px; background: #334155; border-radius: 7px; overflow: hidden; margin-top: 12px; }
+  .bar > div { height: 100%; border-radius: 7px; transition: width .4s; }
+  .legend { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+  th { color: var(--muted); font-weight: 600; }
+  .pos { color: var(--bad); }
+  .neg { color: var(--good); }
+  .msg { margin-top: 10px; font-size: .85rem; min-height: 1.2em; }
+  .ok { color: var(--good); }
+  .err { color: var(--bad); }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  ul { list-style: none; }
+  ul li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; font-size: .9rem; }
+  ul li button { width: auto; margin: 0; padding: 2px 8px; font-size: .75rem; }
+</style>
+</head>
+<body>
+<h1>🔥 Suivi Calories</h1>
+<p class="subtitle">Calories ingérées et dépensées chaque jour — données enregistrées localement dans ton navigateur.</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>👤 Mon profil</h2>
+    <div class="row">
+      <div><label>Âge</label><input id="p-age" type="number" min="1" max="120" placeholder="30"></div>
+      <div><label>Sexe</label>
+        <select id="p-sexe"><option value="homme">Homme</option><option value="femme">Femme</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>Poids (kg)</label><input id="p-poids" type="number" step="0.1" min="1" placeholder="80"></div>
+      <div><label>Taille (cm)</label><input id="p-taille" type="number" step="0.1" min="1" placeholder="180"></div>
+    </div>
+    <label>Niveau d'activité habituelle</label>
+    <select id="p-niveau">
+      <option value="sédentaire">Sédentaire</option>
+      <option value="léger">Léger</option>
+      <option value="modéré">Modéré</option>
+      <option value="actif">Actif</option>
+      <option value="très actif">Très actif</option>
+    </select>
+    <button onclick="saveProfile()">Enregistrer le profil</button>
+    <div class="msg" id="profile-msg"></div>
+    <div id="profile-stats"></div>
+  </div>
+
+  <div class="card">
+    <h2>🍽️ Ajouter un repas</h2>
+    <label>Nom du repas</label><input id="m-nom" placeholder="Déjeuner">
+    <label>Calories (kcal)</label><input id="m-kcal" type="number" step="1" min="0" placeholder="750">
+    <button onclick="addMeal()">Ajouter le repas</button>
+    <div class="msg" id="meal-msg"></div>
+    <ul id="meal-list"></ul>
+  </div>
+
+  <div class="card">
+    <h2>🏃 Ajouter une activité</h2>
+    <label>Activité</label>
+    <select id="a-nom">
+      <option value="marche">Marche (3,5)</option>
+      <option value="course">Course (9,8)</option>
+      <option value="vélo">Vélo (7,5)</option>
+      <option value="natation">Natation (6,0)</option>
+      <option value="musculation">Musculation (6,0)</option>
+      <option value="ménage">Ménage (3,5)</option>
+      <option value="jardinage">Jardinage (4,0)</option>
+      <option value="yoga">Yoga (2,5)</option>
+      <option value="ski">Ski (7,0)</option>
+      <option value="__custom">Personnalisée…</option>
+    </select>
+    <div id="custom-met-wrap" style="display:none">
+      <label>MET personnalisé</label><input id="a-met" type="number" step="0.1" min="0" placeholder="8,0">
+    </div>
+    <label>Durée (minutes)</label><input id="a-duree" type="number" step="1" min="1" placeholder="30">
+    <button onclick="addActivity()">Ajouter l'activité</button>
+    <div class="msg" id="activity-msg"></div>
+    <ul id="activity-list"></ul>
+  </div>
+
+  <div class="card wide">
+    <h2>📊 Bilan du jour <span id="today-label"></span></h2>
+    <div class="row">
+      <div><label>Voir une autre date</label><input id="date-picker" type="date" onchange="showDay()"></div>
+    </div>
+    <div class="bar"><div id="bar" style="width:0%"></div></div>
+    <p class="legend" id="bar-legend"></p>
+    <div id="day-stats"></div>
+  </div>
+
+  <div class="card wide">
+    <h2>📅 Historique</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Ingérées</th><th>Dépensées</th><th>Bilan</th></tr></thead>
+      <tbody id="history-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const ACTIVITIES_MET = {
+  "marche": 3.5, "course": 9.8, "vélo": 7.5, "natation": 6.0,
+  "musculation": 6.0, "ménage": 3.5, "jardinage": 4.0, "yoga": 2.5, "ski": 7.0
+};
+const ACTIVITY_FACTORS = {
+  "sédentaire": 1.2, "léger": 1.375, "modéré": 1.55, "actif": 1.725, "très actif": 1.9
+};
+const STORE_KEY = "calorie_tracker_gui_v1";
+
+function loadData() {
+  const raw = localStorage.getItem(STORE_KEY);
+  if (raw) return JSON.parse(raw);
+  return { profile: null, days: {} };
+}
+function saveData(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function bmr(p) {
+  const base = 10 * p.poids + 6.25 * p.taille - 5 * p.age;
+  return p.sexe === "homme" ? base + 5 : base - 161;
+}
+function dailyBurn(p) { return bmr(p) * ACTIVITY_FACTORS[p.niveau]; }
+function dayData(d, key) {
+  if (!d.days[key]) d.days[key] = { meals: [], activities: [] };
+  return d.days[key];
+}
+function fmt(n) { return Math.round(n).toLocaleString("fr-FR"); }
+
+function saveProfile() {
+  const age = parseInt(document.getElementById("p-age").value, 10);
+  const sexe = document.getElementById("p-sexe").value;
+  const poids = parseFloat(document.getElementById("p-poids").value);
+  const taille = parseFloat(document.getElementById("p-taille").value);
+  const niveau = document.getElementById("p-niveau").value;
+  const msg = document.getElementById("profile-msg");
+  if (!age || !poids || !taille || poids <= 0 || taille <= 0) {
+    msg.textContent = "⚠ Remplis âge, poids et taille correctement.";
+    msg.className = "msg err";
+    return;
+  }
+  const d = loadData();
+  d.profile = { age, sexe, poids, taille, niveau };
+  saveData(d);
+  msg.textContent = "✓ Profil enregistré.";
+  msg.className = "msg ok";
+  renderAll();
+}
+
+function addMeal() {
+  const nom = document.getElementById("m-nom").value.trim() || "Repas";
+  const kcal = parseFloat(document.getElementById("m-kcal").value);
+  const msg = document.getElementById("meal-msg");
+  if (!kcal || kcal < 0) {
+    msg.textContent = "⚠ Indique un nombre de calories valide.";
+    msg.className = "msg err";
+    return;
+  }
+  const d = loadData();
+  dayData(d, todayStr()).meals.push({ nom, kcal });
+  saveData(d);
+  document.getElementById("m-nom").value = "";
+  document.getElementById("m-kcal").value = "";
+  msg.textContent = "✓ " + nom + " ajouté (" + fmt(kcal) + " kcal).";
+  msg.className = "msg ok";
+  renderAll();
+}
+
+function addActivity() {
+  const sel = document.getElementById("a-nom").value;
+  const duree = parseFloat(document.getElementById("a-duree").value);
+  const msg = document.getElementById("activity-msg");
+  const d = loadData();
+  if (!d.profile) {
+    msg.textContent = "⚠ Enregistre d'abord ton profil (le poids est nécessaire).";
+    msg.className = "msg err";
+    return;
+  }
+  if (!duree || duree <= 0) {
+    msg.textContent = "⚠ Indique une durée valide.";
+    msg.className = "msg err";
+    return;
+  }
+  let nom, met;
+  if (sel === "__custom") {
+    met = parseFloat(document.getElementById("a-met").value);
+    nom = "Activité personnalisée";
+    if (!met || met <= 0) {
+      msg.textContent = "⚠ Indique un MET valide pour l'activité personnalisée.";
+      msg.className = "msg err";
+      return;
+    }
+  } else {
+    nom = sel;
+    met = ACTIVITIES_MET[sel];
+  }
+  const kcal = met * d.profile.poids * duree / 60;
+  dayData(d, todayStr()).activities.push({ nom, duree, met, kcal });
+  saveData(d);
+  document.getElementById("a-duree").value = "";
+  msg.textContent = "✓ " + nom + " " + fmt(duree) + " min ajouté (" + fmt(kcal) + " kcal).";
+  msg.className = "msg ok";
+  renderAll();
+}
+
+function removeMeal(i) {
+  const d = loadData();
+  dayData(d, currentDate()).meals.splice(i, 1);
+  saveData(d);
+  renderAll();
+}
+function removeActivity(i) {
+  const d = loadData();
+  dayData(d, currentDate()).activities.splice(i, 1);
+  saveData(d);
+  renderAll();
+}
+
+function currentDate() {
+  const p = document.getElementById("date-picker");
+  return p.value || todayStr();
+}
+
+function showDay() { renderAll(); }
+
+function renderAll() {
+  const d = loadData();
+  const date = currentDate();
+  document.getElementById("today-label").textContent = "— " + date;
+  if (d.profile) {
+    document.getElementById("profile-stats").innerHTML =
+      '<div class="stat"><span>Métabolisme de base</span><span class="val">' + fmt(bmr(d.profile)) + ' kcal/j</span></div>' +
+      '<div class="stat"><span>Dépense quotidienne (hors sport)</span><span class="val">' + fmt(dailyBurn(d.profile)) + ' kcal/j</span></div>';
+  } else {
+    document.getElementById("profile-stats").innerHTML = "";
+  }
+  const day = d.days[date] || { meals: [], activities: [] };
+  const ingere = day.meals.reduce((s, m) => s + m.kcal, 0);
+  const sport = day.activities.reduce((s, a) => s + a.kcal, 0);
+  const depense = d.profile ? dailyBurn(d.profile) + sport : sport;
+  const bilan = ingere - depense;
+  const bar = document.getElementById("bar");
+  const max = Math.max(ingere, depense, 1);
+  const pct = Math.min(100, (ingere / max) * 100);
+  bar.style.width = pct + "%";
+  bar.style.background = bilan <= 0 ? "var(--good)" : "var(--bad)";
+  document.getElementById("bar-legend").textContent =
+    "Barre = part des calories ingérées par rapport aux dépensées (100 % = équilibre).";
+  let stats = '<div class="stat"><span>🍽️ Calories ingérées</span><span class="val">' + fmt(ingere) + ' kcal</span></div>';
+  day.meals.forEach(m => { stats += '<div class="stat"><span style="color:var(--muted)">　' + m.nom + '</span><span>' + fmt(m.kcal) + ' kcal</span></div>'; });
+  stats += '<div class="stat"><span>🔥 Calories dépensées</span><span class="val">' + fmt(depense) + ' kcal</span></div>';
+  if (d.profile) stats += '<div class="stat"><span style="color:var(--muted)">　métabolisme + activité habituelle</span><span>' + fmt(dailyBurn(d.profile)) + ' kcal</span></div>';
+  day.activities.forEach(a => { stats += '<div class="stat"><span style="color:var(--muted)">　' + a.nom + ' (' + fmt(a.duree) + ' min)</span><span>' + fmt(a.kcal) + ' kcal</span></div>'; });
+  stats += '<div class="stat"><span><b>Bilan net</b></span><span class="val ' + (bilan <= 0 ? "neg" : "pos") + '">' + (bilan >= 0 ? "+" : "") + fmt(bilan) + ' kcal</span></div>';
+  if (!d.profile) stats += '<p class="legend">⚠ Sans profil, seules les activités sont comptabilisées dans les dépenses.</p>';
+  document.getElementById("day-stats").innerHTML = stats;
+
+  document.getElementById("meal-list").innerHTML = day.meals.map((m, i) =>
+    '<li><span>' + m.nom + ' — ' + fmt(m.kcal) + ' kcal</span><button class="danger" onclick="removeMeal(' + i + ')">✕</button></li>').join("");
+  document.getElementById("activity-list").innerHTML = day.activities.map((a, i) =>
+    '<li><span>' + a.nom + ' ' + fmt(a.duree) + ' min — ' + fmt(a.kcal) + ' kcal</span><button class="danger" onclick="removeActivity(' + i + ')">✕</button></li>').join("");
+
+  const hist = Object.keys(d.days).sort().reverse().map(k => {
+    const day = d.days[k];
+    const ing = day.meals.reduce((s, m) => s + m.kcal, 0);
+    const sp = day.activities.reduce((s, a) => s + a.kcal, 0);
+    const dep = d.profile ? dailyBurn(d.profile) + sp : sp;
+    const b = ing - dep;
+    return "<tr><td>" + k + '</td><td>' + fmt(ing) + ' kcal</td><td>' + fmt(dep) + ' kcal</td><td class="' + (b <= 0 ? "neg" : "pos") + '">' + (b >= 0 ? "+" : "") + fmt(b) + " kcal</td></tr>";
+  }).join("");
+  document.getElementById("history-body").innerHTML = hist || '<tr><td colspan="4" style="color:var(--muted)">Aucune donnée pour le moment.</td></tr>';
+}
+
+document.getElementById("a-nom").addEventListener("change", function() {
+  document.getElementById("custom-met-wrap").style.display = this.value === "__custom" ? "block" : "none";
+});
+document.getElementById("date-picker").value = todayStr();
+(function init() {
+  const d = loadData();
+  if (d.profile) {
+    document.getElementById("p-age").value = d.profile.age;
+    document.getElementById("p-sexe").value = d.profile.sexe;
+    document.getElementById("p-poids").value = d.profile.poids;
+    document.getElementById("p-taille").value = d.profile.taille;
+    document.getElementById("p-niveau").value = d.profile.niveau;
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
